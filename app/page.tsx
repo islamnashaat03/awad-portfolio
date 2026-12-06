@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getPortfolio } from "../lib/portfolio";
 import { ContactPanel, focusAreas, SelectedWork, SiteFooter, SiteHeader } from "./ui/editorial";
 
-export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const { profile, projects, demo } = await getPortfolio();

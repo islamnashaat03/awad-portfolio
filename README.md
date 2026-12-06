@@ -1,6 +1,10 @@
 # Muhamad Awad — Art Director
 
-Public portfolio and private content editor. The public site implements the Readdy editorial design with an ink-black canvas, condensed titles, bone-white type, and signal red. The editor uses the same palette with a paper background and readable serif headings.
+Public portfolio and private content editor.
+
+[Client review on GitHub Pages](https://islamnashaat03.github.io/awad-portfolio/) · [Original Readdy design](https://readdy.cc/preview/272f2bd3-ed22-4e9e-99cb-cc00e053738d/16597704/).
+
+The GitHub Pages workflow exports the public demo pages from the main branch. The admin and persistent database are available in the server deployment. The public site implements the Readdy editorial design with an ink-black canvas, condensed titles, bone-white type, and signal red. The editor uses the same palette with a paper background and readable serif headings.
 
 ## Project layout
 

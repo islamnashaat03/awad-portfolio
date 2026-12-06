@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  ...(process.env.PORTFOLIO_STATIC_REVIEW === "1" ? { robots: { index: false, follow: false } } : {}),
   title: { default: "Muhamad Awad — Art Director", template: "%s — Muhamad Awad" },
   description: "Portfolio of Muhamad Awad, art director with over seven years of experience.",
 };

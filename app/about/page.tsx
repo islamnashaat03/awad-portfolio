@@ -4,7 +4,6 @@ import { getPortfolio } from "../../lib/portfolio";
 import { ContactPanel, focusAreas, Media, SiteFooter, SiteHeader } from "../ui/editorial";
 
 export const metadata: Metadata = { title: "About" };
-export const dynamic = "force-dynamic";
 
 export default async function AboutPage() {
   const { profile, demo } = await getPortfolio();

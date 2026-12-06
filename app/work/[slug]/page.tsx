@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolio, getProject } from "../../../lib/portfolio";
+import { previewProjects } from "../../../lib/content";
 import { ContactPanel, Media, projectIndex, SiteFooter, SiteHeader } from "../../ui/editorial";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return process.env.PORTFOLIO_STATIC_REVIEW === "1"
+    ? previewProjects.map(({ slug }) => ({ slug }))
+    : [];
+}
+
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props) {

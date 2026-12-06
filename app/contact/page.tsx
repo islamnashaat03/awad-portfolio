@@ -3,7 +3,6 @@ import { getPortfolio } from "../../lib/portfolio";
 import { ContactPanel, SiteFooter, SiteHeader } from "../ui/editorial";
 
 export const metadata: Metadata = { title: "Contact" };
-export const dynamic = "force-dynamic";
 
 export default async function ContactPage() {
   const { profile, demo } = await getPortfolio();

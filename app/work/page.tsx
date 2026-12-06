@@ -3,7 +3,6 @@ import { getPortfolio } from "../../lib/portfolio";
 import { ContactPanel, SelectedWork, SiteFooter, SiteHeader } from "../ui/editorial";
 
 export const metadata: Metadata = { title: "Selected work" };
-export const dynamic = "force-dynamic";
 
 export default async function WorkPage() {
   const { profile, projects, demo } = await getPortfolio();
