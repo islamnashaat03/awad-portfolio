@@ -79,15 +79,19 @@ function WorkCard({ project, index, demo, lead }: { project: Project; index: num
 
 export function SelectedWork({ projects, demo, standalone = false }: { projects: Project[]; demo: boolean; standalone?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
-  const [lead, ...rest] = projects;
+  const firstRow = projects.slice(0, 3);
+  const rest = projects.slice(3);
   return <section id="work" className="ed-work" aria-labelledby="work-title">
     <div className="ed-work-title">
       <div><p className="ed-label">01 — Portfolio</p><Heading id="work-title" className="ed-display">Selected work</Heading></div>
       <span className="ed-label">({count(projects.length)}) Projects</span>
     </div>
-    {lead ? <><WorkCard project={lead} index={0} demo={demo} lead />
-      {rest.length > 0 && <div className="ed-masonry">
-        {rest.map((project, index) => <WorkCard key={project.slug} project={project} index={index + 1} demo={demo} />)}
+    {firstRow.length > 0 ? <>
+      <div className="ed-work-grid ed-work-grid-featured">
+        {firstRow.map((project, index) => <WorkCard key={project.slug} project={project} index={index} demo={demo} lead={index === 0} />)}
+      </div>
+      {rest.length > 0 && <div className="ed-work-grid">
+        {rest.map((project, index) => <WorkCard key={project.slug} project={project} index={index + 3} demo={demo} />)}
       </div>}
     </> : <p className="ed-empty">No projects have been published yet.</p>}
   </section>;
