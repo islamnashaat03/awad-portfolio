@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { imageSource, previewProfile, previewProjects, type Profile, type Project } from "../../lib/content";
+import { imageSource, previewProfile, previewProjects, type Profile, type Project, type ProjectDetails } from "../../lib/content";
 import { createPortfolioClient } from "../../lib/supabase";
 
 const db = typeof window === "undefined" ? null : createPortfolioClient();
@@ -117,6 +117,10 @@ export function Dashboard() {
     requestAnimationFrame(() => document.getElementById("project-editor")?.scrollIntoView({ block: "nearest" }));
   }
 
+  function editDetails(fields: Partial<ProjectDetails>) {
+    setEditor(current => current && { ...current, details: { ...current.details, ...fields } });
+  }
+
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor) return;
@@ -127,6 +131,10 @@ export function Dashboard() {
     }
     if (project.cover_url && (!imageSource(project.cover_url) || !project.cover_alt.trim())) {
       setMessage("Add a valid cover image and describe it in the alt text.");
+      return;
+    }
+    if (project.details?.gallery?.some(({ url, alt }) => !imageSource(url) || !alt.trim())) {
+      setMessage("Each gallery image needs a valid URL and alt text.");
       return;
     }
     if (projects.some((item) => item.slug === project.slug && item.slug !== originalSlug)) {
@@ -279,6 +287,23 @@ export function Dashboard() {
             }} /></label>}
             <label>Cover image URL<input value={editor.cover_url} onChange={(event) => setEditor({ ...editor, cover_url: event.target.value })} /></label>
             <label>Cover alt text<input value={editor.cover_alt} onChange={(event) => setEditor({ ...editor, cover_alt: event.target.value })} /></label>
+            <details className="draft-preview">
+              <summary>Case study sections and gallery</summary>
+              <div className="editor-pair">
+                <label>Year<input inputMode="numeric" maxLength={4} value={editor.details?.year ?? ""} onChange={event => editDetails({ year: event.target.value })} /></label>
+                <label>Discipline<input value={editor.details?.discipline ?? ""} onChange={event => editDetails({ discipline: event.target.value })} /></label>
+              </div>
+              <label>Cover caption<input value={editor.details?.caption ?? ""} onChange={event => editDetails({ caption: event.target.value })} /></label>
+              <label>The brief<textarea rows={3} value={editor.details?.brief ?? ""} onChange={event => editDetails({ brief: event.target.value })} /></label>
+              <label>My role <small>One responsibility per line.</small><textarea rows={3} value={editor.details?.role ?? ""} onChange={event => editDetails({ role: event.target.value })} /></label>
+              <label>Creative direction<textarea rows={3} value={editor.details?.direction ?? ""} onChange={event => editDetails({ direction: event.target.value })} /></label>
+              <label>Gallery <small>One image per line, with its alt text after a vertical bar.</small><textarea rows={4} key={originalSlug} defaultValue={editor.details?.gallery?.map(({ url, alt }) => `${url} | ${alt}`).join("\n") ?? ""} onChange={event => editDetails({
+                gallery: event.target.value.split("\n").filter(line => line.trim()).map(line => {
+                  const [url, ...alt] = line.split("|");
+                  return { url: url.trim(), alt: alt.join("|").trim() };
+                }),
+              })} /></label>
+            </details>
             <div className="editor-pair">
               <label>Status<select value={editor.status} onChange={(event) => setEditor({ ...editor, status: event.target.value === "published" ? "published" : "draft" })}><option value="draft">Draft</option><option value="published">Published</option></select></label>
               <label>Sort order<input type="number" value={editor.position} onChange={(event) => setEditor({ ...editor, position: Number(event.target.value) })} /></label>

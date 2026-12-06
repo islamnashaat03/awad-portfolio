@@ -1,61 +1,37 @@
 import Link from "next/link";
-import { imageSource, type Project } from "../lib/content";
 import { getPortfolio } from "../lib/portfolio";
+import { ContactPanel, focusAreas, SelectedWork, SiteFooter, SiteHeader } from "./ui/editorial";
 
 export const dynamic = "force-dynamic";
-
-function WorkTile({ project, demo }: { project: Project; demo: boolean }) {
-  const cover = imageSource(project.cover_url);
-  return (
-    <Link className="work-link" href={`/work/${project.slug}`}>
-      <figure>
-        <div className="work-image">
-          {cover && <img src={cover} alt={project.cover_alt} width="900" height="600" />}
-          {demo && <span className="concept-label">Concept imagery</span>}
-        </div>
-        <figcaption><strong>{project.title}</strong><span>{project.category} <span aria-hidden="true">↗</span></span></figcaption>
-      </figure>
-    </Link>
-  );
-}
 
 export default async function HomePage() {
   const { profile, projects, demo } = await getPortfolio();
   const [first, ...rest] = profile.name.trim().split(/\s+/);
-
-  return (
-    <div className="portfolio page-width" id="top">
-      <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-bar display">
-        <a className="monogram" href="#top" aria-label="Home">MA</a>
-        <nav aria-label="Main navigation">
-          <a className="current" href="#top">Home</a><a href="#work">Work</a><a href="#about">About</a>
-        </nav>
-      </header>
-      <main id="main">
-        <section className="hero" aria-labelledby="hero-name">
-          <div className="hero-main">
-            <h1 id="hero-name" className="display">{first}{rest.length > 0 && <span>{rest.join(" ")}</span>}</h1>
-            <a className="work-jump display" href="#work"><span aria-hidden="true">↓</span> Selected work</a>
-          </div>
-          <div className="hero-facts display">
-            <p>{profile.role}</p>
-            <p>{profile.years_experience}+ years of experience</p>
-          </div>
-        </section>
-        <section id="work" className="work-section" aria-labelledby="work-heading">
-          <h2 id="work-heading" className="display">Selected work</h2>
-          {projects.length ? <div className="work-grid">
-            {projects.map((project) => <WorkTile key={project.slug} project={project} demo={demo} />)}
-          </div> : <p className="empty-work">No projects have been published yet.</p>}
-        </section>
-        <section id="about" className="about-section" aria-labelledby="about-heading">
-          <h2 id="about-heading" className="display">About</h2>
-          <p>{profile.bio}</p>
-          {profile.email && <a href={`mailto:${profile.email}`}>{profile.email} ↗</a>}
-        </section>
-      </main>
-      <footer className="site-footer display"><span>{profile.name}</span><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
-    </div>
-  );
+  return <div className="editorial">
+    <SiteHeader profile={profile} />
+    <main id="main">
+      <section className="ed-hero" aria-labelledby="hero-title">
+        <div className="ed-hero-top ed-label"><span>Independent art direction</span><span>Portfolio — {new Date().getFullYear()}</span></div>
+        <div className="ed-hero-center">
+          <h1 className="ed-display" id="hero-title">{first}{rest.length > 0 && <span>{rest.join(" ")}</span>}</h1>
+          <p className="ed-label ed-hero-note"><span className="red-square"/>Visual identity, editorial<br />systems and image-led campaigns</p>
+        </div>
+        <div className="ed-hero-bottom">
+          <div><p className="ed-label">Discipline</p><p>{profile.role}</p></div>
+          <div><p className="ed-label">Experience</p><p>{profile.years_experience}+ years of experience</p></div>
+          <a className="ed-button" href="#work">View selected work <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+      <div className="ed-ticker ed-label" aria-label="Practice areas">{["Selected work", ...focusAreas, ...(demo ? ["Concept imagery"] : [])].map(item => <span key={item}>{item}</span>)}</div>
+      <SelectedWork projects={projects} demo={demo} />
+      <section className="ed-about-strip" id="about">
+        <div><p className="ed-label">02 — About</p><ul className="ed-focus ed-label">{focusAreas.map(item => <li key={item}>{item}</li>)}</ul></div>
+        <div><h2 className="ed-display">Image-led work for brands and editorial projects</h2>
+          <p>{profile.bio}</p><Link className="ed-button" href="/about">More about Muhamad <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+      <ContactPanel profile={profile} />
+    </main>
+    <SiteFooter profile={profile} demo={demo} />
+  </div>;
 }

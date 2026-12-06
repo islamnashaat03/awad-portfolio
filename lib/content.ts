@@ -7,7 +7,20 @@ export type Profile = {
   email: string;
 };
 
+export type GalleryImage = { url: string; alt: string };
+
+export type ProjectDetails = {
+  year?: string;
+  discipline?: string;
+  caption?: string;
+  brief?: string;
+  role?: string;
+  direction?: string;
+  gallery?: GalleryImage[];
+};
+
 export type Project = {
+  details?: ProjectDetails;
   id?: string;
   slug: string;
   title: string;
@@ -25,26 +38,11 @@ export const previewProfile: Profile = {
   name: "Muhamad Awad",
   role: "Art Director",
   years_experience: 7,
-  bio: "Muhamad Awad is an art director with over seven years of experience.",
+  bio: "Muhamad Awad is an art director working across visual identity, editorial design and campaign imagery. His practice sits between photography, typography and layout — building visual systems that hold together across print, screen and motion.",
   email: "",
 };
 
-export const previewProjects: Project[] = [
-  {
-    slug: "the-fold", title: "The Fold", category: "Form study",
-    summary: "A study in how directional light reveals the edges and volume of folded paper.",
-    body: "Red paper and directional light turn a flat material into a sculptural composition. This sample was created to demonstrate how a project can be presented in the portfolio.",
-    cover_url: "/the-fold.webp", cover_alt: "Scarlet paper folded into angular planes",
-    position: 0, status: "published",
-  },
-  {
-    slug: "frame-by-frame", title: "Frame by Frame", category: "Typography study",
-    summary: "An exercise in scale, cropping, and negative space using abstract letterforms.",
-    body: "Oversized ink shapes and rough print texture move the emphasis from reading to composition. This sample was created to demonstrate the portfolio’s case study layout.",
-    cover_url: "/frame-by-frame.webp", cover_alt: "Black abstract letterforms printed on white paper",
-    position: 1, status: "published",
-  },
-];
+export { editorialProjects as previewProjects } from "./editorial-preview";
 
 export function imageSource(value: string) {
   if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return value;
