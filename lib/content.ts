@@ -45,7 +45,7 @@ export const previewProfile: Profile = {
 export { editorialProjects as previewProjects } from "./editorial-preview";
 
 export function imageSource(value: string) {
-  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return value;
+  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return `${process.env.NEXT_PUBLIC_PORTFOLIO_BASE_PATH || ""}${value}`;
   try {
     const url = new URL(value);
     return url.protocol === "https:" ? url.href : "";

@@ -32,7 +32,7 @@ Without credentials, the homepage displays the four labeled concept studies from
 4. Restart the dev server and sign in at `/admin`. Fill in the public profile and create projects. Use Preview project to review the current form. Save projects as drafts to keep their text private. Choose Published to expose them on the homepage and case study routes. A lower sort order appears first.
 5. Cover uploads go to public media storage and can be viewed by anyone with the file URL, including covers attached to drafts. Upload images cleared for public use.
 
-For Vercel, select the repository root, and add both environment variables before deploying. For a clean launch, add the real projects, copy, and contact information in the connected editor. The demo images are excluded from public project listings once the database is connected. In demo mode, the concept art uses the image URLs from the Readdy prototype.
+For Vercel, select the repository root, and add both environment variables before deploying. For a clean launch, add the real projects, copy, and contact information in the connected editor. The demo images are excluded from public project listings once the database is connected. The four demo case studies use locally hosted concept imagery based on the design direction of the Readdy prototype.
 
 ## Portfolio case study
 
