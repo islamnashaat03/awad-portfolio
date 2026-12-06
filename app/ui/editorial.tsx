@@ -10,7 +10,7 @@ export function SiteHeader({ profile }: { profile: Profile }) {
       <strong>MA</strong><span className="red-square"/><span>{profile.name}</span>
     </Link>
     <nav aria-label="Main navigation">
-      <Link href="/#work">Work</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link>
+      <Link href="/work">Work</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link>
     </nav>
     <span className="ed-header-role"><span className="red-square"/>Art Direction</span>
   </header>;
@@ -77,11 +77,12 @@ function WorkCard({ project, index, demo, lead }: { project: Project; index: num
   </Link>;
 }
 
-export function SelectedWork({ projects, demo }: { projects: Project[]; demo: boolean }) {
+export function SelectedWork({ projects, demo, standalone = false }: { projects: Project[]; demo: boolean; standalone?: boolean }) {
+  const Heading = standalone ? "h1" : "h2";
   const [lead, ...rest] = projects;
   return <section id="work" className="ed-work" aria-labelledby="work-title">
     <div className="ed-work-title">
-      <div><p className="ed-label">01 — Portfolio</p><h2 id="work-title" className="ed-display">Selected work</h2></div>
+      <div><p className="ed-label">01 — Portfolio</p><Heading id="work-title" className="ed-display">Selected work</Heading></div>
       <span className="ed-label">({count(projects.length)}) Projects</span>
     </div>
     {lead ? <><WorkCard project={lead} index={0} demo={demo} lead />

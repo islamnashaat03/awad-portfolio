@@ -8,7 +8,7 @@ export default async function WorkPage() {
   const { profile, projects, demo } = await getPortfolio();
   return <div className="editorial">
     <SiteHeader profile={profile} />
-    <main id="main"><SelectedWork projects={projects} demo={demo} /><ContactPanel profile={profile} /></main>
+    <main id="main"><SelectedWork projects={projects} demo={demo} standalone /><ContactPanel profile={profile} /></main>
     <SiteFooter profile={profile} demo={demo} />
   </div>;
 }
