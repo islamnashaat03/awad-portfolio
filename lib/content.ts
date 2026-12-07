@@ -10,6 +10,7 @@ export type Profile = {
 export type GalleryImage = { url: string; alt: string };
 
 export type ProjectDetails = {
+  externalUrl?: string;
   year?: string;
   discipline?: string;
   caption?: string;
@@ -43,6 +44,19 @@ export const previewProfile: Profile = {
 };
 
 export { editorialProjects as previewProjects } from "./editorial-preview";
+
+export function externalProjectUrl(value?: string) {
+  try {
+    const url = new URL(value ?? "");
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export function projectHref(project: Project) {
+  return externalProjectUrl(project.details?.externalUrl) || `/work/${project.slug}`;
+}
 
 export function imageSource(value: string) {
   if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return `${process.env.NEXT_PUBLIC_PORTFOLIO_BASE_PATH || ""}${value}`;
