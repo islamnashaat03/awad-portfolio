@@ -148,12 +148,12 @@ export function Dashboard() {
       return;
     }
     if (project.details) project.details = { ...project.details, externalUrl };
-    if (project.cover_url && (!imageSource(project.cover_url) || !project.cover_alt.trim())) {
-      setMessage("Add a valid cover image and describe it in the alt text.");
+    if (project.cover_url && !imageSource(project.cover_url)) {
+      setMessage("Add a valid cover image URL.");
       return;
     }
-    if (project.details?.gallery?.some(({ url, alt }) => !imageSource(url) || !alt.trim())) {
-      setMessage("Each gallery image needs a valid URL and alt text.");
+    if (project.details?.gallery?.some(({ url }) => !imageSource(url))) {
+      setMessage("Each gallery image needs a valid URL.");
       return;
     }
     setBusy(true);
@@ -204,8 +204,8 @@ export function Dashboard() {
       }
       const failed = results.length - uploaded.length;
       setMessage(failed
-        ? `${failed} image(s) could not be uploaded. Retry those files. ${uploaded.length ? "Add alt text to the uploaded images and save." : ""}`
-        : "Upload complete. Add alt text and save the project.");
+        ? `${failed} image(s) could not be uploaded. Retry those files. ${uploaded.length ? "Save the project to keep the uploaded images." : ""}`
+        : "Upload complete. Save the project to keep the images.");
     } finally { setBusy(false); }
   }
 
@@ -317,7 +317,7 @@ export function Dashboard() {
               void uploadImages(files, "cover");
             }} /></label>}
             <label>Cover image URL<input value={editor.cover_url} onChange={(event) => setEditor({ ...editor, cover_url: event.target.value })} /></label>
-            <label>Cover alt text<input value={editor.cover_alt} onChange={(event) => setEditor({ ...editor, cover_alt: event.target.value })} /></label>
+            <label>Cover alt text (optional)<input value={editor.cover_alt} onChange={(event) => setEditor({ ...editor, cover_alt: event.target.value })} /></label>
             <details className="draft-preview">
               <summary>Case study sections and gallery</summary>
               <div className="editor-pair">
@@ -336,7 +336,7 @@ export function Dashboard() {
               {gallery.map((image, index) => <div key={index}>
                 {imageSource(image.url) && <img className="cover-preview" src={imageSource(image.url)} alt={image.alt} width="600" height="400" />}
                 <label>Image {index + 1} URL<input required value={image.url} onChange={event => editGalleryImage(index, { url: event.target.value.trim() })} /></label>
-                <label>Image {index + 1} alt text<input required value={image.alt} onChange={event => editGalleryImage(index, { alt: event.target.value })} /></label>
+                <label>Image {index + 1} alt text (optional)<input value={image.alt} onChange={event => editGalleryImage(index, { alt: event.target.value })} /></label>
                 <button type="button" className="text-button" onClick={() => editDetails({ gallery: gallery.filter((_, position) => position !== index) })}>Remove image {index + 1}</button>
               </div>)}
               <button type="button" className="text-button" onClick={() => editDetails({ gallery: [...gallery, { url: "", alt: "" }] })}>Add image by URL</button>
