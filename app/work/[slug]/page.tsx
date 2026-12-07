@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getPortfolio, getProject } from "../../../lib/portfolio";
 import { externalProjectUrl, previewProjects, projectHref } from "../../../lib/content";
 import { ContactPanel, Media, projectIndex, SiteFooter, SiteHeader } from "../../ui/editorial";
+import { ProjectGallery } from "../../ui/project-gallery";
 
 export const generateStaticParams = process.env.PORTFOLIO_STATIC_REVIEW === "1"
   ? () => previewProjects.map(({ slug }) => ({ slug }))
@@ -47,9 +48,7 @@ export default async function ProjectPage({ params }: Props) {
         {details?.role && <section className="ed-study-row"><h2 className="ed-label">02 — My role</h2><ul>{details.role.split(/\n/).filter(Boolean).map((role, i) => <li key={i}>{role}</li>)}</ul></section>}
         {details?.direction && <section className="ed-study-row"><h2 className="ed-label">03 — Creative direction</h2><p>{details.direction}</p></section>}
         {project.body && <section className="ed-study-row"><h2 className="ed-label">Case study</h2><div>{project.body.split(/\n\s*\n/).filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div></section>}
-        {gallery.length > 0 && <section className="ed-gallery"><h2 className="ed-label">04 — Gallery</h2><div>
-          {gallery.map(({ url, alt }, i) => <Media key={`${url}-${i}`} url={url} alt={alt} demo={demo} className={i === 0 ? "ed-gallery-wide" : ""} />)}
-        </div></section>}
+        <ProjectGallery images={gallery} />
         {next && <Link className="ed-next" href={projectHref(next)}><span className="ed-label">Next project</span><strong className="ed-display">{next.title}</strong><span aria-hidden="true">↗</span></Link>}
         <Link className="ed-button" href="/#work">← Back to selected work</Link>
       </article>
