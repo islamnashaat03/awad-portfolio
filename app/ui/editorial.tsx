@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { imageSource, type Profile, type Project } from "../../lib/content";
+import { externalProjectUrl, imageSource, projectHref, type Profile, type Project } from "../../lib/content";
 
 export const focusAreas = ["Art Direction", "Visual Identity", "Editorial Design", "Campaign Imagery"];
 
@@ -60,11 +60,11 @@ export function projectIndex(project: Project, projects: Project[]) {
 
 function WorkCard({ project, index, demo, lead }: { project: Project; index: number; demo: boolean; lead?: boolean }) {
   const meta = [project.category, project.details?.year].filter(Boolean).join(" / ");
-  return <Link className={`ed-card${lead ? " ed-card-lead" : ""}`} href={`/work/${project.slug}`}>
+  return <Link className={`ed-card${lead ? " ed-card-lead" : ""}`} href={projectHref(project)}>
     <div className="ed-card-picture">
       <Media url={project.cover_url} alt={project.cover_alt} demo={demo} eager={lead} />
       <div className="ed-card-hover ed-label" aria-hidden="true">
-        <div><strong>Case study</strong><br />{meta}</div><span>↗</span>
+        <div><strong>{externalProjectUrl(project.details?.externalUrl) ? "Visit project" : "Case study"}</strong><br />{meta}</div><span>↗</span>
       </div>
     </div>
     <div className="ed-card-text">
