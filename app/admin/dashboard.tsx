@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { imageSource, previewProfile, previewProjects, type Profile, type Project, type ProjectDetails } from "../../lib/content";
+import { externalProjectUrl, imageSource, previewProfile, previewProjects, type GalleryImage, type Profile, type Project, type ProjectDetails } from "../../lib/content";
 import { createPortfolioClient } from "../../lib/supabase";
 
 const db = typeof window === "undefined" ? null : createPortfolioClient();
@@ -11,6 +11,18 @@ const blankProject: Project = {
   slug: "", title: "", category: "", summary: "", body: "", cover_url: "",
   cover_alt: "", position: 0, status: "draft",
 };
+const imageExtensions: Record<string, string> = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif",
+};
+
+function availableSlug(title: string, projects: Project[]) {
+  const base = title.normalize("NFKD").toLowerCase().replace(/\p{Mark}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+  const taken = new Set(projects.map(({ slug }) => slug));
+  let slug = base;
+  for (let suffix = 2; taken.has(slug); suffix++) slug = `${base}-${suffix}`;
+  return slug;
+}
 
 function byPosition(projects: Project[]) {
   return projects.toSorted((left, right) => left.position - right.position || left.slug.localeCompare(right.slug));
@@ -124,21 +136,24 @@ export function Dashboard() {
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor) return;
-    const project = { ...editor, title: editor.title.trim(), category: editor.category.trim() };
-    if (!project.title || !project.category || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
-      setMessage("Enter a title, category, and a slug made of lowercase letters, numbers, and hyphens.");
+    const project = { ...editor, title: editor.title.trim(), category: editor.category.trim(),
+      slug: originalSlug || availableSlug(editor.title, projects) };
+    if (!project.title || !project.category) {
+      setMessage("Enter a title and category.");
       return;
     }
+    const externalUrl = project.details?.externalUrl?.trim() ?? "";
+    if (externalUrl && !externalProjectUrl(externalUrl)) {
+      setMessage("Enter a valid HTTPS project link.");
+      return;
+    }
+    if (project.details) project.details = { ...project.details, externalUrl };
     if (project.cover_url && (!imageSource(project.cover_url) || !project.cover_alt.trim())) {
       setMessage("Add a valid cover image and describe it in the alt text.");
       return;
     }
     if (project.details?.gallery?.some(({ url, alt }) => !imageSource(url) || !alt.trim())) {
       setMessage("Each gallery image needs a valid URL and alt text.");
-      return;
-    }
-    if (projects.some((item) => item.slug === project.slug && item.slug !== originalSlug)) {
-      setMessage("That slug is already in use.");
       return;
     }
     setBusy(true);
@@ -162,28 +177,41 @@ export function Dashboard() {
     } finally { setBusy(false); }
   }
 
-  async function uploadCover(file: File) {
-    if (!db) return;
-    const extensions: Record<string, string> = {
-      "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif",
-    };
-    const extension = extensions[file.type];
-    if (!extension || file.size > 5 * 1024 * 1024) {
-      setMessage("Choose a JPG, PNG, WebP, or AVIF image up to 5 MB.");
+  async function uploadImages(files: File[], target: "cover" | "gallery") {
+    if (!db || !files.length) return;
+    if (files.some(file => !imageExtensions[file.type] || file.size > 5 * 1024 * 1024)) {
+      setMessage("Choose JPG, PNG, WebP, or AVIF images up to 5 MB each.");
       return;
     }
     setBusy(true);
     setMessage("");
     try {
       const bucket = db.storage.from("portfolio-media");
-      const { data, error } = await bucket.upload(`${crypto.randomUUID()}.${extension}`, file, { contentType: file.type });
-      if (error) throw error;
-      const url = bucket.getPublicUrl(data.path).data.publicUrl;
-      setEditor((current) => current && { ...current, cover_url: url });
-      setMessage("Cover uploaded. Save the project to apply it.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not upload the cover.");
+      const results = await Promise.allSettled(files.map(async file => {
+        const { data, error } = await bucket.upload(
+          `${crypto.randomUUID()}.${imageExtensions[file.type]}`, file, { contentType: file.type },
+        );
+        if (error) throw error;
+        return { url: bucket.getPublicUrl(data.path).data.publicUrl, alt: "" };
+      }));
+      const uploaded = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      if (uploaded.length) {
+        setEditor(current => {
+          if (!current) return current;
+          if (target === "cover") return { ...current, cover_url: uploaded[0].url };
+          return { ...current, details: { ...current.details, gallery: [...(current.details?.gallery ?? []), ...uploaded] } };
+        });
+      }
+      const failed = results.length - uploaded.length;
+      setMessage(failed
+        ? `${failed} image(s) could not be uploaded. Retry those files. ${uploaded.length ? "Add alt text to the uploaded images and save." : ""}`
+        : "Upload complete. Add alt text and save the project.");
     } finally { setBusy(false); }
+  }
+
+  function editGalleryImage(index: number, fields: Partial<GalleryImage>) {
+    editDetails({ gallery: editor?.details?.gallery?.map((image, position) =>
+      position === index ? { ...image, ...fields } : image) });
   }
 
   async function deleteProject() {
@@ -234,6 +262,7 @@ export function Dashboard() {
   </main>;
 
   const cover = editor ? imageSource(editor.cover_url) : "";
+  const gallery = editor?.details?.gallery ?? [];
   return <AdminShell section={section} select={(next) => { setSection(next); setMessage(""); }} onSignOut={configured ? signOut : undefined}>
     <main className={`admin-main${section === "projects" && editor ? " has-editor" : ""}`}>
       <div className="admin-content">
@@ -276,14 +305,16 @@ export function Dashboard() {
         <form onSubmit={saveProject}>
           <fieldset disabled={busy}>
             <label>Title<input required value={editor.title} onChange={(event) => setEditor({ ...editor, title: event.target.value })} /></label>
-            <label>Slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={editor.slug} onChange={(event) => setEditor({ ...editor, slug: event.target.value })} /></label>
+            <label>External project link <small>Optional. Leave blank to use the project’s own page.</small><input type="url" placeholder="https://" value={editor.details?.externalUrl ?? ""} onChange={event => editDetails({ externalUrl: event.target.value })} /></label>
+            {!editor.details?.externalUrl?.trim() && editor.title.trim() && <p><small>Page URL /work/{originalSlug || availableSlug(editor.title, projects)}</small></p>}
             <label>Category<input required value={editor.category} onChange={(event) => setEditor({ ...editor, category: event.target.value })} /></label>
             <label>Summary<textarea rows={3} value={editor.summary} onChange={(event) => setEditor({ ...editor, summary: event.target.value })} /></label>
             <label>Case study<textarea rows={5} value={editor.body} onChange={(event) => setEditor({ ...editor, body: event.target.value })} /></label>
             {cover && <img className="cover-preview" src={cover} alt={editor.cover_alt} width="600" height="400" />}
             {configured && <label>Upload public cover image <small>JPG, PNG, WebP, or AVIF, up to 5 MB.</small><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void uploadCover(file);
+              const files = Array.from(event.currentTarget.files ?? []);
+              event.currentTarget.value = "";
+              void uploadImages(files, "cover");
             }} /></label>}
             <label>Cover image URL<input value={editor.cover_url} onChange={(event) => setEditor({ ...editor, cover_url: event.target.value })} /></label>
             <label>Cover alt text<input value={editor.cover_alt} onChange={(event) => setEditor({ ...editor, cover_alt: event.target.value })} /></label>
@@ -297,12 +328,18 @@ export function Dashboard() {
               <label>The brief<textarea rows={3} value={editor.details?.brief ?? ""} onChange={event => editDetails({ brief: event.target.value })} /></label>
               <label>My role <small>One responsibility per line.</small><textarea rows={3} value={editor.details?.role ?? ""} onChange={event => editDetails({ role: event.target.value })} /></label>
               <label>Creative direction<textarea rows={3} value={editor.details?.direction ?? ""} onChange={event => editDetails({ direction: event.target.value })} /></label>
-              <label>Gallery <small>One image per line, with its alt text after a vertical bar.</small><textarea rows={4} key={originalSlug} defaultValue={editor.details?.gallery?.map(({ url, alt }) => `${url} | ${alt}`).join("\n") ?? ""} onChange={event => editDetails({
-                gallery: event.target.value.split("\n").filter(line => line.trim()).map(line => {
-                  const [url, ...alt] = line.split("|");
-                  return { url: url.trim(), alt: alt.join("|").trim() };
-                }),
-              })} /></label>
+              {configured && <label>Upload gallery images <small>Select multiple JPG, PNG, WebP, or AVIF files, up to 5 MB each. Uploaded files have public URLs.</small><input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                event.currentTarget.value = "";
+                void uploadImages(files, "gallery");
+              }} /></label>}
+              {gallery.map((image, index) => <div key={index}>
+                {imageSource(image.url) && <img className="cover-preview" src={imageSource(image.url)} alt={image.alt} width="600" height="400" />}
+                <label>Image {index + 1} URL<input required value={image.url} onChange={event => editGalleryImage(index, { url: event.target.value.trim() })} /></label>
+                <label>Image {index + 1} alt text<input required value={image.alt} onChange={event => editGalleryImage(index, { alt: event.target.value })} /></label>
+                <button type="button" className="text-button" onClick={() => editDetails({ gallery: gallery.filter((_, position) => position !== index) })}>Remove image {index + 1}</button>
+              </div>)}
+              <button type="button" className="text-button" onClick={() => editDetails({ gallery: [...gallery, { url: "", alt: "" }] })}>Add image by URL</button>
             </details>
             <div className="editor-pair">
               <label>Status<select value={editor.status} onChange={(event) => setEditor({ ...editor, status: event.target.value === "published" ? "published" : "draft" })}><option value="draft">Draft</option><option value="published">Published</option></select></label>
@@ -316,6 +353,7 @@ export function Dashboard() {
                 <p>{editor.summary}</p>
                 {cover && <img src={cover} alt={editor.cover_alt} width="600" height="400" />}
                 <p>{editor.body}</p>
+                {gallery.map((image, index) => imageSource(image.url) && <img key={index} src={imageSource(image.url)} alt={image.alt} width="600" height="400" />)}
               </div>
             </details>
             <button className="admin-button save">Save project</button>
