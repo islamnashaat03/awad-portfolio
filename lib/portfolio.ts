@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { previewProfile, previewProjects, type Profile, type Project } from "./content";
 import { createPortfolioClient } from "./supabase";
 
 export async function getPortfolio() {
   const db = createPortfolioClient();
   if (!db) return { profile: previewProfile, projects: previewProjects, demo: true };
+  await connection();
 
   const [profile, projects] = await Promise.all([
     db.from("portfolio_profile").select().eq("id", true).single(),
@@ -16,6 +18,7 @@ export async function getPortfolio() {
 export async function getProject(slug: string) {
   const db = createPortfolioClient();
   if (!db) return { project: previewProjects.find((item) => item.slug === slug), demo: true };
+  await connection();
 
   const { data, error } = await db.from("portfolio_projects").select()
     .eq("slug", slug).eq("status", "published").maybeSingle();
