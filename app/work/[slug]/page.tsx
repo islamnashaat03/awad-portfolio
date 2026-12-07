@@ -4,11 +4,9 @@ import { getPortfolio, getProject } from "../../../lib/portfolio";
 import { externalProjectUrl, previewProjects, projectHref } from "../../../lib/content";
 import { ContactPanel, Media, projectIndex, SiteFooter, SiteHeader } from "../../ui/editorial";
 
-export function generateStaticParams() {
-  return process.env.PORTFOLIO_STATIC_REVIEW === "1"
-    ? previewProjects.map(({ slug }) => ({ slug }))
-    : [];
-}
+export const generateStaticParams = process.env.PORTFOLIO_STATIC_REVIEW === "1"
+  ? () => previewProjects.map(({ slug }) => ({ slug }))
+  : undefined;
 
 type Props = { params: Promise<{ slug: string }> };
 
