@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPortfolio, getProject } from "../../../lib/portfolio";
-import { previewProjects } from "../../../lib/content";
+import { externalProjectUrl, previewProjects, projectHref } from "../../../lib/content";
 import { ContactPanel, Media, projectIndex, SiteFooter, SiteHeader } from "../../ui/editorial";
 
 export function generateStaticParams() {
@@ -23,6 +23,8 @@ export default async function ProjectPage({ params }: Props) {
   const index = projects.findIndex(item => item.slug === slug);
   const project = projects[index];
   if (!project) notFound();
+  const externalUrl = externalProjectUrl(project.details?.externalUrl);
+  if (externalUrl) redirect(externalUrl);
   const next = projects.length > 1 ? projects[(index + 1) % projects.length] : null;
   const details = project.details;
   const gallery = details?.gallery ?? [];
@@ -50,7 +52,7 @@ export default async function ProjectPage({ params }: Props) {
         {gallery.length > 0 && <section className="ed-gallery"><h2 className="ed-label">04 — Gallery</h2><div>
           {gallery.map(({ url, alt }, i) => <Media key={`${url}-${i}`} url={url} alt={alt} demo={demo} className={i === 0 ? "ed-gallery-wide" : ""} />)}
         </div></section>}
-        {next && <Link className="ed-next" href={`/work/${next.slug}`}><span className="ed-label">Next project</span><strong className="ed-display">{next.title}</strong><span aria-hidden="true">↗</span></Link>}
+        {next && <Link className="ed-next" href={projectHref(next)}><span className="ed-label">Next project</span><strong className="ed-display">{next.title}</strong><span aria-hidden="true">↗</span></Link>}
         <Link className="ed-button" href="/#work">← Back to selected work</Link>
       </article>
       <ContactPanel profile={profile} />
